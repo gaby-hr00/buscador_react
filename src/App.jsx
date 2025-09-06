@@ -5,8 +5,6 @@ import 'react-toastify/dist/ReactToastify.css'
 import { CircularProgress } from '@mui/material'
 import ReactModal from 'react-modal'
 import { motion } from 'framer-motion'
-// Si tus archivos están en src/components mantén estas rutas;
-// de lo contrario usa './SearchInput' y './UserCard'
 import SearchInput from './components/SearchInput'
 import UserCard from './components/UserCard'
 
@@ -20,6 +18,9 @@ export default function App() {
   const [buscando, setBuscando] = useState(false)
   const [usuarioSeleccionado, setUsuarioSeleccionado] = useState(null)
   const [modalAbierto, setModalAbierto] = useState(false)
+
+  const [paginaActual, setPaginaActual] = useState(1)
+  const usuariosPorPagina = 9
 
   const obtenerUsuarios = useCallback(async () => {
     setLoading(true)
@@ -45,6 +46,7 @@ export default function App() {
   const filtrarUsuarios = useCallback(
     (query) => {
       setBuscando(true)
+      setPaginaActual(1)
 
       setTimeout(() => {
         if (query.trim() === '') {
@@ -59,7 +61,7 @@ export default function App() {
           setFiltrados(resultados)
         }
         setBuscando(false)
-      }, 1000) // Simula un retardo de búsqueda
+      }, 1000)
     },
     [usuarios]
   )
@@ -73,6 +75,11 @@ export default function App() {
     setModalAbierto(false)
     setUsuarioSeleccionado(null)
   }
+
+  const indiceFinal = paginaActual * usuariosPorPagina
+  const indiceInicial = indiceFinal - usuariosPorPagina
+  const usuariosActuales = filtrados.slice(indiceInicial, indiceFinal)
+  const totalPaginas = Math.ceil(filtrados.length / usuariosPorPagina)
 
   return (
     <div className="min-h-screen bg-gray-100 p-4">
@@ -108,16 +115,51 @@ export default function App() {
       )}
 
       {!buscando && (
-        <div
-          className="grid grid-cols-1 sm:grid-cols-2  md:grid-cols-3 gap-4 mt-6"
-          role="grid"
-        >
-          {filtrados.map((usuario) => (
-            <div onClick={() => abrirModal(usuario)} key={usuario.id}>
-              <UserCard usuario={usuario} />
+        <>
+          <div
+            className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mt-6"
+            role="grid"
+          >
+            {usuariosActuales.map((usuario) => (
+              <div onClick={() => abrirModal(usuario)} key={usuario.id}>
+                <UserCard usuario={usuario} />
+              </div>
+            ))}
+          </div>
+
+          {}
+          {totalPaginas > 1 && (
+            <div className="flex justify-center items-center mt-6 space-x-2">
+              <button
+                onClick={() => setPaginaActual((prev) => Math.max(prev - 1, 1))}
+                disabled={paginaActual === 1}
+                className={`px-3 py-2 rounded-full text-xl ${
+                  paginaActual === 1
+                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                    : 'bg-blue-500 text-white hover:bg-blue-600'
+                }`}
+              >
+                ←
+              </button>
+
+              <span className="text-gray-700 font-medium">
+                Página {paginaActual} de {totalPaginas}
+              </span>
+
+              <button
+                onClick={() => setPaginaActual((prev) => Math.min(prev + 1, totalPaginas))}
+                disabled={paginaActual === totalPaginas}
+                className={`px-3 py-2 rounded-full text-xl ${
+                  paginaActual === totalPaginas
+                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                    : 'bg-blue-500 text-white hover:bg-blue-600'
+                }`}
+              >
+                →
+              </button>
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
 
       <ReactModal
@@ -132,9 +174,10 @@ export default function App() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.5 }}>
+            transition={{ duration: 0.5 }}
+          >
             <img
-            className='w-32 h-32 rounded-full mx-auto mb-4'
+              className="w-32 h-32 rounded-full mx-auto mb-4"
               src={usuarioSeleccionado.foto}
               alt={usuarioSeleccionado.nombre}
             />
@@ -148,8 +191,7 @@ export default function App() {
               <strong>Perfil:</strong> {usuarioSeleccionado.perfil}
             </p>
             <p className="mb-2">
-              <strong>Intereses:</strong>
-              {usuarioSeleccionado.intereses}
+              <strong>Intereses:</strong> {usuarioSeleccionado.intereses}
             </p>
             <p className="mb-2">
               <strong>Correo:</strong> {usuarioSeleccionado.correo}
